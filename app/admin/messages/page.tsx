@@ -9,9 +9,11 @@ import MarkEmailReadOutlinedIcon from '@mui/icons-material/MarkEmailReadOutlined
 import ReplyOutlinedIcon from '@mui/icons-material/ReplyOutlined';
 import DoneAllRoundedIcon from '@mui/icons-material/DoneAllRounded';
 import MailOutlineRoundedIcon from '@mui/icons-material/MailOutlineRounded';
+import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import AdminLayout from '@/components/AdminLayout';
 import PageHeader from '@/components/admin/PageHeader';
 import MainCard from '@/components/admin/MainCard';
+import CopyText from '@/components/admin/CopyText';
 import { BRAND, GOLD } from '@/components/admin/theme';
 
 interface Message {
@@ -21,6 +23,47 @@ interface Message {
   message: string;
   created_at: string;
   is_read: boolean;
+}
+
+/**
+ * A Gmail compose link, pre-filled.
+ *
+ * This replaces the old mailto: link, which only worked if a desktop mail
+ * client happened to be configured — on most machines it opened nothing at all,
+ * which is part of why replying felt impossible.
+ *
+ * Gmail's compose URL takes the recipient, subject and body as query
+ * parameters, so the reply opens in the browser, already addressed, with the
+ * customer's original message quoted underneath.
+ */
+function gmailReplyUrl(m: { name: string; email: string | null; message: string; created_at: string }): string {
+  const subject = 'Re: Your message to Ponkali Masalas';
+  const asked = new Date(m.created_at).toLocaleString('en-IN');
+  const quoted = m.message
+    .split('\n')
+    .map((line) => `> ${line}`)
+    .join('\n');
+  const body = [
+    `Hi ${m.name || 'there'},`,
+    '',
+    'Thank you for writing to Ponkali Masalas.',
+    '',
+    '',
+    '—',
+    'Ponkali Masalas, Erode',
+    '',
+    `On ${asked} you wrote:`,
+    quoted,
+  ].join('\n');
+
+  const params = new URLSearchParams({
+    view: 'cm',
+    fs: '1',
+    to: m.email ?? '',
+    su: subject,
+    body,
+  });
+  return `https://mail.google.com/mail/?${params.toString()}`;
 }
 
 const initials = (name: string) =>
@@ -121,18 +164,35 @@ export default function AdminMessagesPage() {
                   <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap>
                     <Typography variant="body1" fontWeight={700}>{m.name || 'Anonymous'}</Typography>
                     {!m.is_read && <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'secondary.main' }} />}
-                    {m.email && <Typography variant="caption" color="text.disabled">{m.email}</Typography>}
+                    {m.email ? (
+                      // Was a 12px text.disabled caption — technically present,
+                      // practically invisible. Now readable and copyable.
+                      <CopyText value={m.email} label="Copy email address" mono={false} bold={false} fontSize="0.8125rem" color="primary.main" />
+                    ) : (
+                      // Saying this out loud matters: a blank space here is what
+                      // made it look as though the email had gone missing.
+                      <Chip size="small" label="No email given" sx={{ height: 20, fontSize: '0.6875rem', bgcolor: '#FFF7E0', color: '#8A6500' }} />
+                    )}
                     <Box sx={{ flexGrow: 1 }} />
                     <Typography variant="caption" color="text.disabled">{new Date(m.created_at).toLocaleString('en-IN')}</Typography>
                   </Stack>
                   <Typography variant="body1" color="text.secondary" sx={{ mt: 1, whiteSpace: 'pre-wrap' }}>{m.message}</Typography>
                   <Divider sx={{ my: 1.5 }} />
                   <Stack direction="row" spacing={1}>
-                    {m.email && (
-                      <Button size="small" variant="outlined" color="inherit" startIcon={<ReplyOutlinedIcon sx={{ fontSize: 16 }} />}
-                        href={`mailto:${m.email}?subject=Re: Your message to Ponkali Masalas`} sx={{ color: 'text.secondary' }}>
-                        Reply
+                    {m.email ? (
+                      <Button
+                        size="small" variant="contained"
+                        startIcon={<ReplyOutlinedIcon sx={{ fontSize: 16 }} />}
+                        endIcon={<OpenInNewRoundedIcon sx={{ fontSize: 13 }} />}
+                        href={gmailReplyUrl(m)}
+                        target="_blank" rel="noopener noreferrer"
+                      >
+                        Reply in Gmail
                       </Button>
+                    ) : (
+                      <Typography variant="caption" color="text.disabled" sx={{ alignSelf: 'center' }}>
+                        No email address — this one can&apos;t be replied to.
+                      </Typography>
                     )}
                     <Button size="small" startIcon={<MarkEmailReadOutlinedIcon sx={{ fontSize: 16 }} />} onClick={() => setRead(m.id, !m.is_read)}>
                       {m.is_read ? 'Mark unread' : 'Mark read'}

@@ -123,15 +123,17 @@ export default function ContactPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[12px] font-semibold text-dark-brown/60 uppercase tracking-wider mb-2">Email Address</label>
+                  <label className="block text-[12px] font-semibold text-dark-brown/60 uppercase tracking-wider mb-2">Email Address *</label>
                   <input
                     name="email"
                     type="email"
+                    required
                     value={form.email}
                     onChange={handleChange}
                     placeholder="priya@example.com"
                     className="w-full border border-black/10 rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:border-gold transition-colors bg-gray-50/50 placeholder:text-gray-300"
                   />
+                  <p className="text-[12px] text-gray-400 mt-1.5">So we can write back to you.</p>
                 </div>
                 <div>
                   <label className="block text-[12px] font-semibold text-dark-brown/60 uppercase tracking-wider mb-2">Message *</label>
